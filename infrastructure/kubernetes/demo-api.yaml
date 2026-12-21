@@ -1,0 +1,64 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sentinel
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinel-demo-api
+  namespace: sentinel
+  labels:
+    app: sentinel-demo-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sentinel-demo-api
+  template:
+    metadata:
+      labels:
+        app: sentinel-demo-api
+    spec:
+      containers:
+        - name: api
+          image: sentinel-demo-api:0.1.0
+          imagePullPolicy: Never
+          ports:
+            - name: http
+              containerPort: 8000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sentinel-demo-api
+  namespace: sentinel
+  labels:
+    app: sentinel-demo-api
+spec:
+  type: ClusterIP
+  selector:
+    app: sentinel-demo-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
