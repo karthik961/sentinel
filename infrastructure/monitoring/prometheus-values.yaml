@@ -1,0 +1,43 @@
+
+# Lightweight Prometheus for Sentinel's local kind cluster.
+
+alertmanager:
+  enabled: false
+
+prometheus-pushgateway:
+  enabled: false
+
+kube-state-metrics:
+  enabled: false
+
+prometheus-node-exporter:
+  enabled: false
+
+server:
+  persistentVolume:
+    enabled: false
+
+  retention: "24h"
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 768Mi
+
+  service:
+    type: ClusterIP
+
+
+extraScrapeConfigs: |
+  - job_name: sentinel-demo-api
+    metrics_path: /metrics
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - sentinel-demo-api.sentinel.svc.cluster.local:8000
+        labels:
+          application: sentinel
+          environment: local

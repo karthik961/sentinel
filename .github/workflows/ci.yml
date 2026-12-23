@@ -34,7 +34,7 @@ jobs:
             -r backend/requirements-dev.lock
 
       - name: Check code quality
-        run: python -m ruff check backend tests
+        run: python -m ruff check backend tests scripts
 
       - name: Run automated tests
         run: python -m pytest tests/ -v
@@ -58,3 +58,96 @@ jobs:
           file: backend/Dockerfile
           push: false
           tags: sentinel-demo-api:ci
+
+
+  helm-validation:
+    name: Helm Configuration Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v4.3.3
+
+      - name: Add Helm repositories
+        run: |
+          helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+          helm repo add grafana-community https://grafana-community.github.io/helm-charts
+          helm repo update
+
+      - name: Render Prometheus chart
+        run: |
+          helm template sentinel-prometheus \
+            prometheus-community/prometheus \
+            --version 31.3.1 \
+            --namespace monitoring \
+            -f infrastructure/monitoring/prometheus-values.yaml \
+            > /tmp/sentinel-prometheus-rendered.yaml
+
+      - name: Verify Prometheus scrape configuration
+        run: |
+          grep -q 'job_name: sentinel-demo-api' \
+            /tmp/sentinel-prometheus-rendered.yaml
+
+          grep -q 'sentinel-demo-api.sentinel.svc.cluster.local:8000' \
+            /tmp/sentinel-prometheus-rendered.yaml
+
+      - name: Generate Grafana values
+        run: |
+          python3 scripts/render_grafana_values.py \
+            --output /tmp/sentinel-grafana-values-rendered.yaml
+
+      - name: Render Grafana chart
+        run: |
+          helm template sentinel-grafana \
+            grafana-community/grafana \
+            --version 15.5.2 \
+            --namespace monitoring \
+            -f /tmp/sentinel-grafana-values-rendered.yaml \
+            > /tmp/sentinel-grafana-rendered.yaml
+
+      - name: Install YAML parser
+        run: python3 -m pip install "PyYAML==6.0.3"
+
+      - name: Verify provisioned Grafana dashboard
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          import yaml
+
+          manifest = Path(
+              "/tmp/sentinel-grafana-rendered.yaml"
+          ).read_text(encoding="utf-8")
+
+          documents = list(yaml.safe_load_all(manifest))
+
+          matches = [
+              doc
+              for doc in documents
+              if isinstance(doc, dict)
+              and doc.get("kind") == "ConfigMap"
+              and doc.get("metadata", {}).get("name")
+              == "sentinel-grafana-dashboards-sentinel"
+          ]
+
+          assert len(matches) == 1, (
+              f"Expected one dashboard ConfigMap, got {len(matches)}"
+          )
+
+          content = matches[0]["data"]["sentinel-overview.json"]
+          assert content.strip(), "Dashboard JSON is empty"
+
+          dashboard = json.loads(content)
+
+          assert dashboard["uid"] == "sentinel-overview"
+          assert len(dashboard["panels"]) == 4
+
+          print("Grafana dashboard ConfigMap verified.")
+          PY
