@@ -1,6 +1,7 @@
+import os
 import time
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import Response
 from prometheus_client import (
     CONTENT_TYPE_LATEST,
@@ -48,9 +49,9 @@ async def monitor_requests(request: Request, call_next):
             "/health/live",
             "/health/ready",
             "/metrics",
+            "/experiment/failure",
         }:
             path = "/other"
-
         if path != "/metrics":
             REQUEST_COUNT.labels(
                 request.method,
@@ -88,4 +89,17 @@ def metrics():
     return Response(
         content=generate_latest(),
         media_type=CONTENT_TYPE_LATEST,
+    )
+
+
+@app.get("/experiment/failure")
+def injected_failure():
+    enabled = os.getenv("SENTINEL_FAULT_INJECTION_ENABLED", "false").lower() == "true"
+
+    if not enabled:
+        raise HTTPException(status_code=404, detail="Not found")
+
+    raise HTTPException(
+        status_code=500,
+        detail="Controlled Sentinel failure experiment",
     )
