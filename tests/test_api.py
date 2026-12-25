@@ -72,3 +72,41 @@ def test_fault_injection_is_measured(monkeypatch):
         'sentinel_http_requests_total{method="GET",'
         'path="/experiment/failure",status="500"}'
     ) in response.text
+
+
+def test_readiness_fault_disabled_by_default(monkeypatch):
+    monkeypatch.delenv("SENTINEL_READINESS_FAULT_ENABLED", raising=False)
+
+    with TestClient(app) as client:
+        response = client.get("/health/ready")
+
+    assert response.status_code == 200
+
+
+def test_readiness_fault_enabled(monkeypatch):
+    monkeypatch.setenv("SENTINEL_READINESS_FAULT_ENABLED", "true")
+
+    with TestClient(app) as client:
+        readiness_response = client.get("/health/ready")
+        liveness_response = client.get("/health/live")
+        metrics_response = client.get("/metrics")
+
+    assert readiness_response.status_code == 503
+    assert readiness_response.json()["detail"] == (
+        "Controlled Sentinel readiness failure"
+    )
+    assert liveness_response.status_code == 200
+    assert metrics_response.status_code == 200
+
+
+def test_readiness_fault_is_measured(monkeypatch):
+    monkeypatch.setenv("SENTINEL_READINESS_FAULT_ENABLED", "true")
+
+    with TestClient(app) as client:
+        client.get("/health/ready")
+        response = client.get("/metrics")
+
+    assert response.status_code == 200
+    assert (
+        'sentinel_http_requests_total{method="GET",path="/health/ready",status="503"}'
+    ) in response.text

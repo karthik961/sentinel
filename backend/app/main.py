@@ -81,6 +81,16 @@ def liveness():
 
 @app.get("/health/ready")
 def readiness():
+    readiness_fault = (
+        os.getenv("SENTINEL_READINESS_FAULT_ENABLED", "false").lower() == "true"
+    )
+
+    if readiness_fault:
+        raise HTTPException(
+            status_code=503,
+            detail="Controlled Sentinel readiness failure",
+        )
+
     return {"status": "ready"}
 
 
