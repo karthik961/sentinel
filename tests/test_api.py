@@ -11,6 +11,8 @@ def test_root():
 
     assert response.status_code == 200
     assert response.json()["status"] == "operational"
+    assert response.json()["version"] == "0.3.0"
+    assert app.version == "0.3.0"
 
 
 def test_liveness():
