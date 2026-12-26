@@ -99,7 +99,7 @@ GitHub Actions also builds the Docker image and validates Helm rendering. The CI
 Build an image using the versioned manifest's current tag:
 
 ```bash
-docker build -f backend/Dockerfile -t sentinel-demo-api:0.1.0 .
+docker build -f backend/Dockerfile -t sentinel-demo-api:0.3.0 .
 ```
 
 Create the cluster if it does not already exist:
@@ -111,7 +111,7 @@ kind create cluster --name sentinel-dev --config infrastructure/kind/cluster.yam
 Load and deploy the image:
 
 ```bash
-kind load docker-image sentinel-demo-api:0.1.0 --name sentinel-dev
+kind load docker-image sentinel-demo-api:0.3.0 --name sentinel-dev
 kubectl apply -f infrastructure/kubernetes/demo-api.yaml
 kubectl rollout status deployment/sentinel-demo-api -n sentinel
 kubectl get pods -n sentinel
@@ -125,7 +125,7 @@ kubectl port-forward -n sentinel service/sentinel-demo-api 8080:8000
 
 Visit `http://127.0.0.1:8080/health/ready`. Restart the port-forward after Deployment rollouts if its connection drops.
 
-**Image version caveat:** `infrastructure/kubernetes/demo-api.yaml` still references `sentinel-demo-api:0.1.0`, even though Phase 3 experiments were conducted using locally built `0.2.x` experiment-tagged images. The API's own version metadata is also still `0.1.0`. Those experiment tags are not published releases. The repository contains the current fault-injection source code, but the manifest and release/versioning workflow have not yet been brought into alignment.
+**Version alignment:** The committed API metadata and local Kubernetes manifest use `0.3.0`, representing the Phase 1–3 codebase. Build the image from the checked-out commit before loading it into kind. The earlier `0.2.x` experiment images were temporary local builds, not published releases. `imagePullPolicy: Never` means Kubernetes expects the image to be present on the kind node; this setup is local-only.
 
 ## Observability: Prometheus and Grafana
 
@@ -178,7 +178,7 @@ kubectl rollout status deployment/sentinel-demo-api -n sentinel
 kubectl get pods -n sentinel
 ```
 
-These are **manual experiments and manual recovery steps**. No automated detection, diagnosis, or remediation is claimed. The feature flags are not yet explicitly declared in the checked-in Deployment manifest; the application defaults them to false when absent.
+These are **manual experiments and manual recovery steps**. No automated detection, diagnosis, or remediation is claimed. The feature flags are explicitly set to `false` in the checked-in Deployment manifest, and the application also defaults them to false when absent.
 
 ## Roadmap
 
