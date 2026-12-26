@@ -13,7 +13,7 @@ from prometheus_client import (
 
 app = FastAPI(
     title="Sentinel Demo API",
-    version="0.1.0",
+    version="0.3.0",
 )
 
 REQUEST_COUNT = Counter(
@@ -72,7 +72,7 @@ def root():
     return {
         "service": "sentinel-demo-api",
         "status": "operational",
-        "version": "0.1.0",
+        "version": "0.3.0",
     }
 
 
