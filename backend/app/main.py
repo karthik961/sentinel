@@ -1,3 +1,4 @@
+import asyncio
 import os
 import time
 
@@ -50,6 +51,7 @@ async def monitor_requests(request: Request, call_next):
             "/health/ready",
             "/metrics",
             "/experiment/failure",
+            "/experiment/latency",
         }:
             path = "/other"
         if path != "/metrics":
@@ -113,3 +115,18 @@ def injected_failure():
         status_code=500,
         detail="Controlled Sentinel failure experiment",
     )
+
+
+@app.get("/experiment/latency")
+async def injected_latency():
+    enabled = os.getenv("SENTINEL_LATENCY_FAULT_ENABLED", "false").lower() == "true"
+
+    if not enabled:
+        raise HTTPException(status_code=404, detail="Not found")
+
+    await asyncio.sleep(1.5)
+
+    return {
+        "status": "delayed",
+        "delay_seconds": 1.5,
+    }
