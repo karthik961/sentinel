@@ -22,11 +22,18 @@ spec:
     spec:
       containers:
         - name: api
-          image: sentinel-demo-api:0.1.0
+          image: sentinel-demo-api:0.3.0
           imagePullPolicy: Never
           ports:
             - name: http
               containerPort: 8000
+          env:
+            - name: SENTINEL_FAULT_INJECTION_ENABLED
+              value: "false"
+            - name: SENTINEL_READINESS_FAULT_ENABLED
+              value: "false"
+            - name: SENTINEL_LATENCY_FAULT_ENABLED
+              value: "false"
           resources:
             requests:
               cpu: 50m
