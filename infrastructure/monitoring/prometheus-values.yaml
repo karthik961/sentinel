@@ -41,3 +41,27 @@ extraScrapeConfigs: |
         labels:
           application: sentinel
           environment: local
+
+
+serverFiles:
+  alerting_rules.yml:
+    groups:
+      - name: sentinel.application
+        rules:
+          - alert: SentinelHighHTTP5xxRate
+            expr: |
+              sum(
+                rate(
+                  sentinel_http_requests_total{
+                    job="sentinel-demo-api",
+                    status=~"5.."
+                  }[2m]
+                )
+              ) > 0.1
+            for: 1m
+            labels:
+              severity: warning
+              application: sentinel
+            annotations:
+              summary: "Elevated HTTP 5xx errors in Sentinel"
+              description: "Sentinel is producing more than 0.1 HTTP 5xx errors per second over a 2-minute window."

@@ -1,0 +1,70 @@
+rule_files:
+  - alerting_rules.yml
+
+evaluation_interval: 15s
+
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'sentinel_http_requests_total{job="sentinel-demo-api",status="500"}'
+        values: '0+15x24'
+    alert_rule_test:
+      - eval_time: 0s
+        alertname: SentinelHighHTTP5xxRate
+        exp_alerts: []
+
+      - eval_time: 1m
+        alertname: SentinelHighHTTP5xxRate
+        exp_alerts: []
+
+      - eval_time: 2m
+        alertname: SentinelHighHTTP5xxRate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              application: sentinel
+            exp_annotations:
+              summary: Elevated HTTP 5xx errors in Sentinel
+              description: Sentinel is producing more than 0.1 HTTP 5xx errors per second over a 2-minute window.
+
+      - eval_time: 3m
+        alertname: SentinelHighHTTP5xxRate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              application: sentinel
+            exp_annotations:
+              summary: Elevated HTTP 5xx errors in Sentinel
+              description: Sentinel is producing more than 0.1 HTTP 5xx errors per second over a 2-minute window.
+
+  - interval: 15s
+    input_series:
+      - series: 'sentinel_http_requests_total{job="sentinel-demo-api",status="500"}'
+        values: '0+15x12 180+0x16'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: SentinelHighHTTP5xxRate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              application: sentinel
+            exp_annotations:
+              summary: Elevated HTTP 5xx errors in Sentinel
+              description: Sentinel is producing more than 0.1 HTTP 5xx errors per second over a 2-minute window.
+
+      - eval_time: 6m
+        alertname: SentinelHighHTTP5xxRate
+        exp_alerts: []
+
+  - interval: 15s
+    input_series:
+      - series: 'sentinel_http_requests_total{job="sentinel-demo-api",status="200"}'
+        values: '0+60x24'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: SentinelHighHTTP5xxRate
+        exp_alerts: []
+
+      - eval_time: 4m
+        alertname: SentinelHighHTTP5xxRate
+        exp_alerts: []
