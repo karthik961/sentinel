@@ -4,7 +4,7 @@
 
 Sentinel is a hands-on infrastructure engineering project built around a local [kind](https://kind.sigs.k8s.io/) Kubernetes cluster. It explores how to collect service telemetry, reproduce failures safely, and eventually combine evidence-grounded AI diagnosis with deterministic recovery guardrails.
 
-> **Project status: Phases 1–3 completed.** The demo API, Prometheus/Grafana observability stack, and four controlled incident experiments are implemented and documented. Automated incident detection, AI diagnosis (Hermes), and autonomous remediation **are not implemented**.
+> **Project status: Phases 1–3 and Phase 4.1–4.2 completed.** The demo API, Prometheus/Grafana observability stack, and four controlled incident experiments are implemented and documented. Prometheus-based HTTP 5xx and service-unavailability alerting are implemented and tested. AI diagnosis (Hermes) and autonomous remediation **are not implemented**.
 
 ## What works today
 
@@ -13,7 +13,7 @@ Sentinel is a hands-on infrastructure engineering project built around a local [
 | 1 | Containerized FastAPI service, Kubernetes Deployment/Service, health probes, metrics, tests, GitHub Actions CI | Complete |
 | 2 | Prometheus scraping and provisioned Grafana dashboard | Complete |
 | 3 | Controlled HTTP 500, readiness failure, container restart, and latency experiments | Complete |
-| 4 | Automated incident detection and alerting | Planned |
+| 4 | Prometheus alerting for HTTP 5xx and service unavailability | Partially complete (4.1–4.2) |
 | Later | AI-assisted diagnosis, verified recovery policies, approval-gated execution, post-recovery verification, rollback, and benchmarks | Planned |
 
 ## Architecture
@@ -23,9 +23,9 @@ FastAPI demo API on kind / Kubernetes
   |  /metrics, health probes, controlled fault endpoints
   v
 Prometheus (15-second scrape)
+  |-- Metrics --> Grafana dashboards
   |
-  v
-Grafana: scrape health, request rate, HTTP 5xx rate, P95 latency
+  +-- Alert rules --> HTTP 5xx and service-unavailability detection
 
 Planned extension:
 Prometheus evidence -> incident detection -> Hermes / AI diagnosis
@@ -33,7 +33,7 @@ Prometheus evidence -> incident detection -> Hermes / AI diagnosis
 -> restricted remediation -> post-recovery verification / rollback
 ```
 
-The current dashboard is an **observability tool**, not an automated alerting or recovery system. Health-probe requests contribute to HTTP request metrics; low traffic makes percentile estimates unreliable.
+The dashboard provides observability, while Prometheus evaluates HTTP 5xx and service-unavailability alert rules. Automated remediation is not implemented. Health-probe requests contribute to HTTP request metrics; low traffic makes percentile estimates unreliable.
 
 ## Repository layout
 
@@ -185,7 +185,7 @@ These are **manual experiments and manual recovery steps**. No automated detecti
 1. **Done:** Reproducible engineering foundation and CI.
 2. **Done:** Prometheus and Grafana observability.
 3. **Done:** Four controlled Kubernetes/application incident experiments.
-4. **Next:** Evidence-based incident detection, rule evaluation, and alert tests.
+4. **In progress:** Prometheus-based incident detection. HTTP 5xx and service-unavailability alerts are implemented and tested; latency alerting is next.
 5. **Planned:** Hermes-assisted diagnosis grounded in incident telemetry.
 6. **Planned:** Verified Recovery Protocol with deterministic policy checks and human approval.
 7. **Planned:** Restricted remediation, post-action verification, rollback, and reproducible benchmarks.
@@ -193,12 +193,18 @@ These are **manual experiments and manual recovery steps**. No automated detecti
 ## Safety and limitations
 
 - Local-development project only; no production deployment or autonomous production actions.
-- Prometheus/Grafana storage is ephemeral; Alertmanager is disabled in the current values.
+- Prometheus/Grafana storage is ephemeral. Prometheus evaluates alert rules, but Alertmanager is disabled, so automated alert notifications are not configured.
 - Kubernetes health probes and Prometheus scrape health are not substitutes for end-to-end availability tests.
 - The readiness experiment demonstrated traffic protection during a rolling update, **not** a full Service outage.
 - A few latency samples cannot establish a reliable P95.
 - Future AI-generated recommendations must be checked against independent evidence and explicit policies before execution.
 
-## License
+## Copyright and Usage
 
-No license has been selected.
+Copyright © 2026 Prudhivi Karthik. All rights reserved.
+
+This repository is publicly viewable, but no general software
+reuse license is granted. Commercial use requires prior written
+permission from the copyright holder.
+
+See [NOTICE.md](NOTICE.md) for details.

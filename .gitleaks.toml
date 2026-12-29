@@ -1,0 +1,11 @@
+title = "Sentinel Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Verified README false positive in historical commit"
+commits = ["216a522503474dacdc1c5ab0ebc8ba132cd05a0e"]
+paths = ['''^README\.md$''']
+regexTarget = "line"
+regexes = ['''Project status: Phases 1–3 completed''']
