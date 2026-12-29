@@ -65,3 +65,12 @@ serverFiles:
             annotations:
               summary: "Elevated HTTP 5xx errors in Sentinel"
               description: "Sentinel is producing more than 0.1 HTTP 5xx errors per second over a 2-minute window."
+          - alert: SentinelServiceUnavailable
+            expr: up{job="sentinel-demo-api"} == 0
+            for: 1m
+            labels:
+              severity: critical
+              application: sentinel
+            annotations:
+              summary: "Sentinel API is unreachable"
+              description: "Prometheus has been unable to scrape the Sentinel API for at least one minute."
