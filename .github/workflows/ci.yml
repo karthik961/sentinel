@@ -114,6 +114,31 @@ jobs:
       - name: Install YAML parser
         run: python3 -m pip install "PyYAML==6.0.3"
 
+      - name: Extract and validate Prometheus alert rules
+        run: |
+          mkdir -p /tmp/sentinel-promtool-tests
+
+          python3 scripts/extract_prometheus_rules.py \
+            --manifest /tmp/sentinel-prometheus-rendered.yaml \
+            --output /tmp/sentinel-promtool-tests/alerting_rules.yml
+
+          cp tests/prometheus/http_5xx.test.yml \
+            /tmp/sentinel-promtool-tests/http_5xx.test.yml
+
+          docker run --rm \
+            --entrypoint promtool \
+            -v /tmp/sentinel-promtool-tests:/rules:ro \
+            -w /rules \
+            prom/prometheus:v3.17.0 \
+            check rules alerting_rules.yml
+
+          docker run --rm \
+            --entrypoint promtool \
+            -v /tmp/sentinel-promtool-tests:/rules:ro \
+            -w /rules \
+            prom/prometheus:v3.17.0 \
+            test rules http_5xx.test.yml
+
       - name: Verify provisioned Grafana dashboard
         run: |
           python3 - <<'PY'
