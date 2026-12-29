@@ -122,8 +122,8 @@ jobs:
             --manifest /tmp/sentinel-prometheus-rendered.yaml \
             --output /tmp/sentinel-promtool-tests/alerting_rules.yml
 
-          cp tests/prometheus/http_5xx.test.yml \
-            /tmp/sentinel-promtool-tests/http_5xx.test.yml
+          cp tests/prometheus/*.test.yml \
+            /tmp/sentinel-promtool-tests/
 
           docker run --rm \
             --entrypoint promtool \
@@ -137,7 +137,7 @@ jobs:
             -v /tmp/sentinel-promtool-tests:/rules:ro \
             -w /rules \
             prom/prometheus:v3.17.0 \
-            test rules http_5xx.test.yml
+            test rules http_5xx.test.yml service_availability.test.yml
 
       - name: Verify provisioned Grafana dashboard
         run: |

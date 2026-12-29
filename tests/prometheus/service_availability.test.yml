@@ -1,0 +1,75 @@
+rule_files:
+  - alerting_rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # Scenario 1: Sustained scrape failures trigger the alert.
+  - interval: 15s
+    input_series:
+      - series: 'up{job="sentinel-demo-api",instance="sentinel-demo-api:8000"}'
+        values: '0+0x20'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: SentinelServiceUnavailable
+        exp_alerts: []
+
+      - eval_time: 1m
+        alertname: SentinelServiceUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: sentinel-demo-api
+              instance: sentinel-demo-api:8000
+              severity: critical
+              application: sentinel
+            exp_annotations:
+              summary: Sentinel API is unreachable
+              description: Prometheus has been unable to scrape the Sentinel API for at least one minute.
+
+      - eval_time: 3m
+        alertname: SentinelServiceUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: sentinel-demo-api
+              instance: sentinel-demo-api:8000
+              severity: critical
+              application: sentinel
+            exp_annotations:
+              summary: Sentinel API is unreachable
+              description: Prometheus has been unable to scrape the Sentinel API for at least one minute.
+
+  # Scenario 2: Alert clears when successful scrapes resume.
+  - interval: 15s
+    input_series:
+      - series: 'up{job="sentinel-demo-api",instance="sentinel-demo-api:8000"}'
+        values: '0+0x12 1+0x12'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: SentinelServiceUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: sentinel-demo-api
+              instance: sentinel-demo-api:8000
+              severity: critical
+              application: sentinel
+            exp_annotations:
+              summary: Sentinel API is unreachable
+              description: Prometheus has been unable to scrape the Sentinel API for at least one minute.
+
+      - eval_time: 4m
+        alertname: SentinelServiceUnavailable
+        exp_alerts: []
+
+  # Scenario 3: Healthy service never triggers the alert.
+  - interval: 15s
+    input_series:
+      - series: 'up{job="sentinel-demo-api",instance="sentinel-demo-api:8000"}'
+        values: '1+0x20'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: SentinelServiceUnavailable
+        exp_alerts: []
+
+      - eval_time: 4m
+        alertname: SentinelServiceUnavailable
+        exp_alerts: []
