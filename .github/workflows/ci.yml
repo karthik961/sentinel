@@ -137,7 +137,7 @@ jobs:
             -v /tmp/sentinel-promtool-tests:/rules:ro \
             -w /rules \
             prom/prometheus:v3.17.0 \
-            test rules http_5xx.test.yml service_availability.test.yml
+            test rules http_5xx.test.yml service_availability.test.yml latency.test.yml
 
       - name: Verify provisioned Grafana dashboard
         run: |

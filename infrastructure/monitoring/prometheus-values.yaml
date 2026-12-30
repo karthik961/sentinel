@@ -74,3 +74,36 @@ serverFiles:
             annotations:
               summary: "Sentinel API is unreachable"
               description: "Prometheus has been unable to scrape the Sentinel API for at least one minute."
+          - alert: SentinelHighP95Latency
+            expr: |
+              (
+                histogram_quantile(
+                  0.95,
+                  sum by (le) (
+                    rate(
+                      sentinel_http_request_duration_seconds_bucket{
+                        job="sentinel-demo-api",
+                        path!~"/health/live|/health/ready"
+                      }[5m]
+                    )
+                  )
+                ) > 1
+              )
+              and
+              (
+                sum(
+                  increase(
+                    sentinel_http_request_duration_seconds_count{
+                      job="sentinel-demo-api",
+                      path!~"/health/live|/health/ready"
+                    }[5m]
+                  )
+                ) >= 20
+              )
+            for: 1m
+            labels:
+              severity: warning
+              application: sentinel
+            annotations:
+              summary: "Elevated P95 latency in Sentinel"
+              description: "P95 API latency exceeds 1 second with at least 20 requests over 5 minutes."
