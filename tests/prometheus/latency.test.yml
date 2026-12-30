@@ -1,0 +1,126 @@
+rule_files:
+  - alerting_rules.yml
+
+evaluation_interval: 15s
+
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="0.5"}'
+        values: '0+0x40'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="1.0"}'
+        values: '0+0x40'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="2.5"}'
+        values: '0+5x40'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="+Inf"}'
+        values: '0+5x40'
+      - series: 'sentinel_http_request_duration_seconds_count{job="sentinel-demo-api",path="/experiment/latency"}'
+        values: '0+5x40'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: SentinelHighP95Latency
+        exp_alerts: []
+
+      - eval_time: 3m
+        alertname: SentinelHighP95Latency
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              application: sentinel
+            exp_annotations:
+              summary: Elevated P95 latency in Sentinel
+              description: P95 API latency exceeds 1 second with at least 20 requests over 5 minutes.
+
+      - eval_time: 6m
+        alertname: SentinelHighP95Latency
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              application: sentinel
+            exp_annotations:
+              summary: Elevated P95 latency in Sentinel
+              description: P95 API latency exceeds 1 second with at least 20 requests over 5 minutes.
+
+  # High latency with insufficient traffic must not trigger the alert.
+  - interval: 15s
+    input_series:
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="0.5"}'
+        values: '0+0x40'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="1.0"}'
+        values: '0+0x40'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="2.5"}'
+        values: '0+0x40'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="+Inf"}'
+        values: '0+0x40'
+      - series: 'sentinel_http_request_duration_seconds_count{job="sentinel-demo-api",path="/experiment/latency"}'
+        values: '0+0x40'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: SentinelHighP95Latency
+        exp_alerts: []
+
+  # Healthy traffic: all requests complete in <= 0.5 seconds.
+  - interval: 15s
+    input_series:
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/",le="0.5"}'
+        values: '0+5x40'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/",le="1.0"}'
+        values: '0+5x40'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/",le="2.5"}'
+        values: '0+5x40'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/",le="+Inf"}'
+        values: '0+5x40'
+      - series: 'sentinel_http_request_duration_seconds_count{job="sentinel-demo-api",path="/"}'
+        values: '0+5x40'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: SentinelHighP95Latency
+        exp_alerts: []
+
+  # Slow requests exist, but volume stays below the 20-request threshold.
+  - interval: 15s
+    input_series:
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="0.5"}'
+        values: '0+0x40'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="1.0"}'
+        values: '0+0x40'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="2.5"}'
+        values: '0+1x10 10+0x30'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="+Inf"}'
+        values: '0+1x10 10+0x30'
+      - series: 'sentinel_http_request_duration_seconds_count{job="sentinel-demo-api",path="/experiment/latency"}'
+        values: '0+1x10 10+0x30'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: SentinelHighP95Latency
+        exp_alerts: []
+
+  # Alert fires during degradation and clears after healthy traffic resumes.
+  - interval: 15s
+    input_series:
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="0.5"}'
+        values: '0+0x32 0+5x48'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="1.0"}'
+        values: '0+0x32 0+5x48'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="2.5"}'
+        values: '0+5x80'
+      - series: 'sentinel_http_request_duration_seconds_bucket{job="sentinel-demo-api",path="/experiment/latency",le="+Inf"}'
+        values: '0+5x80'
+      - series: 'sentinel_http_request_duration_seconds_count{job="sentinel-demo-api",path="/experiment/latency"}'
+        values: '0+5x80'
+
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: SentinelHighP95Latency
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              application: sentinel
+            exp_annotations:
+              summary: Elevated P95 latency in Sentinel
+              description: P95 API latency exceeds 1 second with at least 20 requests over 5 minutes.
+
+      - eval_time: 18m
+        alertname: SentinelHighP95Latency
+        exp_alerts: []
